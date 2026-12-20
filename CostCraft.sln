@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{2D331792-2A8C-4580-9D08-8C4DDEC7EA81}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.Domain", "src\CostCraft.Domain\CostCraft.Domain.csproj", "{08B3603C-6CA8-4EC2-922B-1E873D13F2A5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.Engine", "src\CostCraft.Engine\CostCraft.Engine.csproj", "{29858858-1154-4E1F-978D-3E5C56E03179}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.Persistence", "src\CostCraft.Persistence\CostCraft.Persistence.csproj", "{4E9E54A2-71CC-4D50-8DAD-D543209B1D38}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.App", "src\CostCraft.App\CostCraft.App.csproj", "{F460C7C7-62CC-401B-8D8F-C3E8D782D17A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{26C8A545-AF88-4DD2-9688-43276130C59F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.Tests", "tests\CostCraft.Tests\CostCraft.Tests.csproj", "{BEC3C309-FA18-492C-941D-69FC7AB6F5AB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostCraft.Mcp", "src\CostCraft.Mcp\CostCraft.Mcp.csproj", "{230CDCA9-A575-4C26-A50D-F988875B40B2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{08B3603C-6CA8-4EC2-922B-1E873D13F2A5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08B3603C-6CA8-4EC2-922B-1E873D13F2A5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{08B3603C-6CA8-4EC2-922B-1E873D13F2A5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08B3603C-6CA8-4EC2-922B-1E873D13F2A5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{29858858-1154-4E1F-978D-3E5C56E03179}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{29858858-1154-4E1F-978D-3E5C56E03179}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{29858858-1154-4E1F-978D-3E5C56E03179}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{29858858-1154-4E1F-978D-3E5C56E03179}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4E9E54A2-71CC-4D50-8DAD-D543209B1D38}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4E9E54A2-71CC-4D50-8DAD-D543209B1D38}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4E9E54A2-71CC-4D50-8DAD-D543209B1D38}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4E9E54A2-71CC-4D50-8DAD-D543209B1D38}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F460C7C7-62CC-401B-8D8F-C3E8D782D17A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F460C7C7-62CC-401B-8D8F-C3E8D782D17A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F460C7C7-62CC-401B-8D8F-C3E8D782D17A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F460C7C7-62CC-401B-8D8F-C3E8D782D17A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BEC3C309-FA18-492C-941D-69FC7AB6F5AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BEC3C309-FA18-492C-941D-69FC7AB6F5AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BEC3C309-FA18-492C-941D-69FC7AB6F5AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BEC3C309-FA18-492C-941D-69FC7AB6F5AB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{230CDCA9-A575-4C26-A50D-F988875B40B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{230CDCA9-A575-4C26-A50D-F988875B40B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{230CDCA9-A575-4C26-A50D-F988875B40B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{230CDCA9-A575-4C26-A50D-F988875B40B2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{08B3603C-6CA8-4EC2-922B-1E873D13F2A5} = {2D331792-2A8C-4580-9D08-8C4DDEC7EA81}
+		{29858858-1154-4E1F-978D-3E5C56E03179} = {2D331792-2A8C-4580-9D08-8C4DDEC7EA81}
+		{4E9E54A2-71CC-4D50-8DAD-D543209B1D38} = {2D331792-2A8C-4580-9D08-8C4DDEC7EA81}
+		{F460C7C7-62CC-401B-8D8F-C3E8D782D17A} = {2D331792-2A8C-4580-9D08-8C4DDEC7EA81}
+		{BEC3C309-FA18-492C-941D-69FC7AB6F5AB} = {26C8A545-AF88-4DD2-9688-43276130C59F}
+		{230CDCA9-A575-4C26-A50D-F988875B40B2} = {2D331792-2A8C-4580-9D08-8C4DDEC7EA81}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyTitle>CostCraft MCP Server</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CostCraft.Domain\CostCraft.Domain.csproj" />
+    <ProjectReference Include="..\CostCraft.Engine\CostCraft.Engine.csproj" />
+    <ProjectReference Include="..\CostCraft.Persistence\CostCraft.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\data\boq_standards.db" Condition="Exists('..\..\data\boq_standards.db')" Link="data\boq_standards.db">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\data\guangdong_2018_quotas.db" Condition="Exists('..\..\data\guangdong_2018_quotas.db')" Link="data\guangdong_2018_quotas.db">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

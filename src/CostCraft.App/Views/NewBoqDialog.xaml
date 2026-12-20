@@ -1,0 +1,56 @@
+<Window x:Class="CostCraft.App.Views.NewBoqDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="新增补充清单"
+        Width="520" Height="410"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Background="#EAF1FB" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,12">
+            <TextBlock Text="补充清单说明：若需选用国标 13/24 清单，请直接在右侧【查询清单库 (F2)】或顶部快速检索栏双击插入；此处用于补充国标之外的自定义/补充清单项目（通常以 B 开头）。"
+                       Foreground="#1E3A5F" TextWrapping="Wrap" />
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="95" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34" />
+                <RowDefinition Height="34" />
+                <RowDefinition Height="34" />
+                <RowDefinition Height="34" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="项目编码：" VerticalAlignment="Center" />
+            <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" VerticalContentAlignment="Center" Padding="6,2" Margin="0,3" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="项目名称：" VerticalAlignment="Center" />
+            <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" VerticalContentAlignment="Center" Padding="6,2" Margin="0,3" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="计量单位：" VerticalAlignment="Center" />
+            <TextBox x:Name="UnitBox" Grid.Row="2" Grid.Column="1" Text="m3" VerticalContentAlignment="Center" Padding="6,2" Margin="0,3" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="工程量：" VerticalAlignment="Center" />
+            <TextBox x:Name="QtyBox" Grid.Row="3" Grid.Column="1" Text="100" VerticalContentAlignment="Center" Padding="6,2" Margin="0,3" />
+
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="项目特征：" VerticalAlignment="Top" Margin="0,6,0,0" />
+            <TextBox x:Name="FeatureBox" Grid.Row="4" Grid.Column="1" AcceptsReturn="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" Padding="6,4" Margin="0,3"
+                     Text="1.施工部位：&#x0a;2.材料品种规格：" />
+        </Grid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="确定插入" Style="{StaticResource PrimaryButtonStyle}" Padding="16,6" Margin="0,0,8,0" Click="Confirm_Click" />
+            <Button Content="取消" Style="{StaticResource ToolbarButtonStyle}" Padding="14,6" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

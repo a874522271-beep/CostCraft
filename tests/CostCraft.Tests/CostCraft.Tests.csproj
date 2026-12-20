@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CostCraft.Domain\CostCraft.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CostCraft.Engine\CostCraft.Engine.csproj" />
+    <ProjectReference Include="..\..\src\CostCraft.Persistence\CostCraft.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\CostCraft.Mcp\CostCraft.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\CostCraft.App\CostCraft.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

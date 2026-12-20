@@ -1,0 +1,419 @@
+<Window x:Class="CostCraft.App.Views.QueryCatalogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CostCraft.App.Views"
+        Title="查询"
+        Width="1060" Height="660"
+        MinWidth="860" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#F4F6F9"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="GccpGridStyle" TargetType="DataGrid" BasedOn="{StaticResource CostDataGridStyle}">
+            <Setter Property="RowHeaderWidth" Value="0" />
+            <Setter Property="HorizontalGridLinesBrush" Value="#E2E8F0" />
+            <Setter Property="VerticalGridLinesBrush" Value="#E2E8F0" />
+            <Setter Property="AlternatingRowBackground" Value="White" />
+            <Setter Property="RowHeight" Value="26" />
+            <Setter Property="ColumnHeaderHeight" Value="29" />
+            <Setter Property="ColumnHeaderStyle">
+                <Setter.Value>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Background" Value="#FAF1DF" />
+                        <Setter Property="Foreground" Value="#1E293B" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                        <Setter Property="Padding" Value="6,4" />
+                        <Setter Property="BorderBrush" Value="#D6DCE5" />
+                        <Setter Property="BorderThickness" Value="0,0,1,1" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CatalogTreeStyle" TargetType="TreeView">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Padding" Value="2,4" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                        <Setter Property="Padding" Value="4,3" />
+                        <Setter Property="FontSize" Value="12" />
+                        <Style.Resources>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DCEAFE" />
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E2E8F0" />
+                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#0F172A" />
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#0F172A" />
+                        </Style.Resources>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Top GCCP Header: Navigation Tabs & Insert / Replace Actions -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="10,6">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="InsertQuotaBtn" Content="插入子目" Style="{StaticResource ToolbarButtonStyle}" Padding="14,5" Margin="4,0" Click="InsertQuotaBtn_Click"
+                            ToolTip="将勾选或选中的定额插入到当前清单下" />
+                    <Button x:Name="InsertBoqBtn" Content="插入(I)" Style="{StaticResource PrimaryButtonStyle}" Padding="14,5" Margin="4,0" Click="InsertBoqBtn_Click"
+                            ToolTip="将选中的清单（及清单指引下勾选定额）插入到分部分项表" />
+                    <Button x:Name="ReplaceBoqBtn" Content="替换(R)" Style="{StaticResource ToolbarButtonStyle}" Padding="14,5" Margin="4,0" Click="ReplaceBoqBtn_Click"
+                            ToolTip="用当前选中标准清单替换分部分项表中正在选中的清单" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="TabGuidanceBtn" Content="清单指引" GroupName="QueryTabs" Tag="0" Click="NavTab_Click"
+                                 Style="{StaticResource {x:Type ToggleButton}}" Padding="18,6" Margin="0,0,4,0" FontWeight="SemiBold" Cursor="Hand" />
+                    <RadioButton x:Name="TabBoqBtn" Content="清单" GroupName="QueryTabs" Tag="1" Click="NavTab_Click"
+                                 Style="{StaticResource {x:Type ToggleButton}}" Padding="22,6" Margin="0,0,4,0" FontWeight="SemiBold" Cursor="Hand" />
+                    <RadioButton x:Name="TabQuotaBtn" Content="定额" GroupName="QueryTabs" Tag="2" Click="NavTab_Click"
+                                 Style="{StaticResource {x:Type ToggleButton}}" Padding="22,6" Margin="0,0,4,0" FontWeight="SemiBold" Cursor="Hand" />
+                    <RadioButton x:Name="TabResourceBtn" Content="人材机" GroupName="QueryTabs" Tag="3" Click="NavTab_Click"
+                                 Style="{StaticResource {x:Type ToggleButton}}" Padding="18,6" Margin="0,0,4,0" FontWeight="SemiBold" Cursor="Hand" />
+                    <RadioButton x:Name="TabCustomBtn" Content="我的数据" GroupName="QueryTabs" Tag="4" Click="NavTab_Click"
+                                 Style="{StaticResource {x:Type ToggleButton}}" Padding="16,6" Margin="0,0,4,0" FontWeight="SemiBold" Cursor="Hand" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Bottom Status & Option Bar -->
+        <Border DockPanel.Dock="Bottom" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="10,5">
+            <DockPanel>
+                <CheckBox x:Name="AutoFillFeatureCheckBox"
+                          Content="输入清单后自动带出项目特征"
+                          IsChecked="True"
+                          Checked="AutoFillFeatureCheckBox_Changed"
+                          Unchecked="AutoFillFeatureCheckBox_Changed"
+                          VerticalAlignment="Center"
+                          FontWeight="SemiBold" Foreground="#1E293B" />
+                <TextBlock x:Name="TargetStatusText" Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#1D4ED8" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <!-- Main Workspace Host -->
+        <Grid Margin="6">
+            <!-- View 0: 清单指引 (Left Standard Tree + BOQ List | Right Recommended Quotas) -->
+            <Grid x:Name="GuidancePanel" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="345" MinWidth="270" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="1*" MinHeight="140" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="1.1*" MinHeight="150" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Margin="6,6,6,4">
+                            <ComboBox x:Name="GuidanceVersionCombo" Margin="0,0,0,5" Padding="6,4" SelectionChanged="GuidanceVersionCombo_SelectionChanged" />
+                            <Grid>
+                                <TextBox x:Name="GuidanceSearchBox" Padding="6,4" TextChanged="GuidanceSearchBox_TextChanged" />
+                                <TextBlock Text="搜索清单编码或名称..." Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=GuidanceSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+
+                        <TreeView x:Name="GuidanceTreeView" Grid.Row="1" Style="{StaticResource CatalogTreeStyle}"
+                                  SelectedItemChanged="GuidanceTreeView_SelectedItemChanged">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate DataType="{x:Type local:CatalogTreeNode}" ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding DisplayLabel}" Foreground="#0F172A" />
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+
+                        <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                        <DataGrid x:Name="GuidanceBoqGrid" Grid.Row="3" Style="{StaticResource GccpGridStyle}" IsReadOnly="True"
+                                  SelectionChanged="GuidanceBoqGrid_SelectionChanged"
+                                  MouseDoubleClick="GuidanceBoqGrid_MouseDoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="编码" Binding="{Binding Code}" Width="86" />
+                                <DataGridTextColumn Header="清单项" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="46" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                <Border Grid.Column="2" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="0,0,0,1" Padding="8,5">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="全选" Style="{StaticResource ToolbarButtonStyle}" Padding="8,2" FontSize="11" Click="GuidanceSelectAll_Click" />
+                                    <Button Content="清空勾选" Style="{StaticResource ToolbarButtonStyle}" Padding="8,2" FontSize="11" Click="GuidanceUnselectAll_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="GuidanceHeaderText" Text="推荐配套广东2018定额子目"
+                                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E293B" />
+                            </DockPanel>
+                        </Border>
+                        <DataGrid x:Name="GuidanceQuotaGrid" Style="{StaticResource GccpGridStyle}"
+                                  MouseDoubleClick="GuidanceQuotaGrid_MouseDoubleClick">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="行号" Binding="{Binding RowNumber}" Width="40" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridCheckBoxColumn Header="选中" Binding="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" Width="44" />
+                                <DataGridTextColumn Header="定额号" Binding="{Binding Entry.Code}" Width="90" IsReadOnly="True" />
+                                <DataGridTextColumn Header="定额名称" Binding="{Binding Entry.Name}" Width="*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="单位" Binding="{Binding Entry.Unit}" Width="54" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="基价单价" Binding="{Binding EstimatedPrice, StringFormat={}{0:#,##0.00}}" Width="86" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- View 1: 清单 (Exact Glodon GCCP 7.0 Layout: Left Standard+Search+ChapterTree | Right BOQ Table) -->
+            <Grid x:Name="BoqCatalogPanel">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="295" MinWidth="235" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Navigation Tree Column -->
+                <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="6,6,6,4">
+                            <ComboBox x:Name="BoqStandardCombo" Margin="0,0,0,5" Padding="6,4" SelectionChanged="BoqStandardCombo_SelectionChanged" />
+                            <Grid>
+                                <TextBox x:Name="BoqSearchBox" Padding="6,4" TextChanged="BoqSearchBox_TextChanged" />
+                                <TextBlock Text="搜索" Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=BoqSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+
+                        <TreeView x:Name="BoqTreeView" Style="{StaticResource CatalogTreeStyle}"
+                                  SelectedItemChanged="BoqTreeView_SelectedItemChanged">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate DataType="{x:Type local:CatalogTreeNode}" ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding DisplayLabel}" Foreground="#0F172A" />
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                <!-- Right BOQ Table + Detail Strip -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DataGrid x:Name="BoqCatalogGrid" Grid.Row="0" Style="{StaticResource GccpGridStyle}" IsReadOnly="True"
+                              SelectionChanged="BoqCatalogGrid_SelectionChanged"
+                              MouseDoubleClick="BoqCatalogGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="" Binding="{Binding RowNumber}" Width="38" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            <DataGridTextColumn Header="编码" Binding="{Binding Entry.Code}" Width="98" />
+                            <DataGridTextColumn Header="清单项" Binding="{Binding Entry.Name}" Width="*" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Entry.Unit}" Width="72" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="1" Background="White" BorderBrush="#CBD5E1" BorderThickness="1,0,1,1" Padding="10,7" MaxHeight="118">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock x:Name="BoqDetailTitle" Text="双击清单行或点右上角“插入(I)”插入到分部分项表" FontWeight="SemiBold" Foreground="#1D4ED8" Margin="0,0,0,3" />
+                                <TextBlock x:Name="BoqDetailBody" TextWrapping="Wrap" Foreground="#334155" FontSize="11.5" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- View 2: 定额 (Left Library+Search+ChapterTree | Right Quotas Table) -->
+            <Grid x:Name="QuotaCatalogPanel" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="295" MinWidth="235" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="6,6,6,4">
+                            <ComboBox x:Name="QuotaLibCombo" Margin="0,0,0,5" Padding="6,4" SelectionChanged="QuotaLibCombo_SelectionChanged" />
+                            <Grid>
+                                <TextBox x:Name="QuotaSearchBox" Padding="6,4" TextChanged="QuotaSearchBox_TextChanged" />
+                                <TextBlock Text="搜索定额编号或名称..." Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=QuotaSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+
+                        <TreeView x:Name="QuotaTreeView" Style="{StaticResource CatalogTreeStyle}"
+                                  SelectedItemChanged="QuotaTreeView_SelectedItemChanged">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate DataType="{x:Type local:CatalogTreeNode}" ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding DisplayLabel}" Foreground="#0F172A" />
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                <DockPanel Grid.Column="2">
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CBD5E1" BorderThickness="1,1,1,0" Padding="8,5">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="+ 补充定额" Style="{StaticResource ToolbarButtonStyle}" Click="NewCustomQuota_Click" />
+                            <TextBlock x:Name="QuotaCountBanner" Text="双击定额或勾选后点击右上角“插入子目”" VerticalAlignment="Center" Foreground="#475569" />
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="QuotaCatalogGrid" Style="{StaticResource GccpGridStyle}"
+                              MouseDoubleClick="QuotaCatalogGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="行号" Binding="{Binding RowNumber}" Width="40" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            <DataGridCheckBoxColumn Header="选中" Binding="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" Width="44" />
+                            <DataGridTextColumn Header="定额编号" Binding="{Binding Entry.Code}" Width="96" IsReadOnly="True" />
+                            <DataGridTextColumn Header="定额名称" Binding="{Binding Entry.Name}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Entry.Unit}" Width="56" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            <DataGridTextColumn Header="基价单价" Binding="{Binding EstimatedPrice, StringFormat={}{0:#,##0.00}}" Width="88" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+
+            <!-- View 3: 人材机 (Left CategoryTree | Right Resource Table) -->
+            <Grid x:Name="ResourceCatalogPanel" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="225" MinWidth="180" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="6,6,6,4">
+                            <Grid>
+                                <TextBox x:Name="ResSearchBox" Padding="6,4" TextChanged="ResSearchBox_TextChanged" />
+                                <TextBlock Text="搜索人材机编码或名称..." Foreground="#94A3B8" Margin="8,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=ResSearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+
+                        <TreeView x:Name="ResourceTreeView" Style="{StaticResource CatalogTreeStyle}"
+                                  SelectedItemChanged="ResourceTreeView_SelectedItemChanged">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate DataType="{x:Type local:CatalogTreeNode}" ItemsSource="{Binding Children}">
+                                    <TextBlock Text="{Binding DisplayLabel}" Foreground="#0F172A" />
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                <DockPanel Grid.Column="2">
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CBD5E1" BorderThickness="1,1,1,0" Padding="8,5">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="+ 添加至当前定额" Style="{StaticResource PrimaryButtonStyle}" Margin="4,0" Click="AttachResource_Click" />
+                                <Button Content="替换当前选中工料机" Style="{StaticResource ToolbarButtonStyle}" Margin="4,0" Click="ReplaceResource_Click" />
+                            </StackPanel>
+                            <TextBlock Text="广东2018定额全库人材机字典（双击或点右侧按钮插入/替换）" VerticalAlignment="Center" Foreground="#475569" />
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="ResourceCatalogGrid" Style="{StaticResource GccpGridStyle}" IsReadOnly="True"
+                              MouseDoubleClick="ResourceCatalogGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="编码" Binding="{Binding ResourceCode}" Width="96" />
+                            <DataGridTextColumn Header="类别" Binding="{Binding Category, Converter={StaticResource EnumConv}}" Width="60" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="210" />
+                            <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}" Width="165" />
+                            <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="54" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            <DataGridTextColumn Header="基期单价" Binding="{Binding BasePrice, StringFormat={}{0:#,##0.00}}" Width="88" ElementStyle="{StaticResource RightTextCellStyle}" />
+                            <DataGridTextColumn Header="市场单价" Binding="{Binding MarketPrice, StringFormat={}{0:#,##0.00}}" Width="88" ElementStyle="{StaticResource RightTextCellStyle}" />
+                            <DataGridTextColumn Header="引用数" Binding="{Binding UsageCount}" Width="66" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+
+            <!-- View 4: 我的数据 (User Custom / Enterprise Quotas) -->
+            <DockPanel x:Name="CustomCatalogPanel" Visibility="Collapsed">
+                <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Padding="8,6" Margin="0,0,0,5">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="+ 新建自定义定额" Style="{StaticResource PrimaryButtonStyle}" Click="NewCustomQuota_Click" />
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock Text="我的企业/自定义定额库检索：" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                            <TextBox x:Name="CustomSearchBox" Width="280" Padding="5,3" TextChanged="CustomSearchBox_TextChanged" />
+                        </WrapPanel>
+                    </DockPanel>
+                </Border>
+                <DataGrid x:Name="CustomCatalogGrid" Style="{StaticResource GccpGridStyle}"
+                          MouseDoubleClick="CustomCatalogGrid_MouseDoubleClick">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="行号" Binding="{Binding RowNumber}" Width="40" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                        <DataGridCheckBoxColumn Header="选中" Binding="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" Width="44" />
+                        <DataGridTextColumn Header="定额库" Binding="{Binding Entry.LibraryName}" Width="165" IsReadOnly="True" />
+                        <DataGridTextColumn Header="专业" Binding="{Binding Entry.Specialty}" Width="105" IsReadOnly="True" />
+                        <DataGridTextColumn Header="定额编号" Binding="{Binding Entry.Code}" Width="96" IsReadOnly="True" />
+                        <DataGridTextColumn Header="定额名称" Binding="{Binding Entry.Name}" Width="*" IsReadOnly="True" />
+                        <DataGridTextColumn Header="单位" Binding="{Binding Entry.Unit}" Width="58" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                        <DataGridTextColumn Header="基价单价" Binding="{Binding EstimatedPrice, StringFormat={}{0:#,##0.00}}" Width="90" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

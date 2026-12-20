@@ -1,0 +1,27 @@
+bin/
+bin-space/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.log
+/data/
+*.cost
+*.cost.bak
+.env
+
+# Local project data and exports
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.xlsx
+*.xls
+*.cos4
+*.COS4
+*.zbs
+*.tbs
+*.pdf
+*.dwg
+*.dxf

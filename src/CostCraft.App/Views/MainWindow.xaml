@@ -1,0 +1,1500 @@
+<Window x:Class="CostCraft.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:CostCraft.App.ViewModels"
+        Title="{Binding WindowTitle}"
+        Width="1440" Height="880"
+        MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.InputBindings>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenProjectCommand}" />
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveProjectCommand}" />
+        <KeyBinding Key="Z" Modifiers="Ctrl" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="Y" Modifiers="Ctrl" Command="{Binding RedoCommand}" />
+        <KeyBinding Key="F2" Command="{Binding OpenBoqDrawerCommand}" />
+        <KeyBinding Key="F3" Command="{Binding OpenQuotaDrawerCommand}" />
+        <KeyBinding Key="F9" Command="{Binding RecalculateCommand}" />
+    </Window.InputBindings>
+
+    <Grid>
+        <DockPanel>
+            <!-- Top Menu Bar -->
+            <Menu DockPanel.Dock="Top" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="4,2">
+                <MenuItem Header="文件(_F)">
+                    <MenuItem Header="返回开始页" Command="{Binding ShowStartPageCommand}" />
+                    <MenuItem Header="新建工程向导... (Ctrl+N)" Click="NewProjectWizard_Click" />
+                    <MenuItem Header="打开工程 (.cost) (Ctrl+O)" Command="{Binding OpenProjectCommand}" />
+                <MenuItem Header="保存工程 (Ctrl+S)" Command="{Binding SaveProjectCommand}" />
+                <MenuItem Header="另存为..." Command="{Binding SaveProjectAsCommand}" />
+                <Separator />
+                <MenuItem Header="导入 Excel 清单 (.xlsx)" Command="{Binding ImportBoqExcelCommand}" />
+                <MenuItem Header="导出 GB/T 50500 造价报表 (.xlsx)" Command="{Binding ExportExcelReportCommand}" />
+                <Separator />
+                <MenuItem Header="导入 XML / COS4 接口 (.cos4/.xml/.zbs/.tbs)" Command="{Binding ImportXmlProjectCommand}" />
+                <MenuItem Header="导出广东 COS4 接口 (.cos4)" Command="{Binding ExportCos4ProjectCommand}" />
+                <MenuItem Header="导出 XML 接口 (.xml)" Command="{Binding ExportXmlProjectCommand}" />
+                <MenuItem Header="XML / COS4 造价文件自动审核..." Click="AuditXmlFile_Click" />
+                <Separator />
+                <MenuItem Header="导出定额库导入模板 (.xlsx)" Command="{Binding ExportQuotaTemplateCommand}" />
+                <MenuItem Header="导入定额库 (.xlsx)" Command="{Binding ImportQuotaExcelCommand}" />
+            </MenuItem>
+            <MenuItem Header="编辑(_E)">
+                <MenuItem Header="撤销 (Ctrl+Z)" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+                <MenuItem Header="重做 (Ctrl+Y)" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+                <Separator />
+                <MenuItem Header="全部重新算价 (F9)" Command="{Binding RecalculateCommand}" />
+            </MenuItem>
+            <MenuItem Header="工程结构(_P)">
+                <MenuItem Header="新增单项工程" Command="{Binding AddSingleProjectCommand}" />
+                <MenuItem Header="新增单位工程" Command="{Binding AddUnitProjectCommand}" />
+                <MenuItem Header="删除选中节点" Command="{Binding DeleteSelectedNodeCommand}" />
+            </MenuItem>
+            <MenuItem Header="帮助(_H)">
+                <MenuItem Header="计价公式与快捷键说明" Click="ShowHelp_Click" />
+            </MenuItem>
+        </Menu>
+
+        <!-- Top Main Toolbar -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,5">
+            <DockPanel LastChildFill="True">
+                <!-- Right-side MCP Button -->
+                <Button DockPanel.Dock="Right"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Margin="8,0,0,0" Padding="10,4"
+                        ToolTip="{Binding McpBridgeStatus}"
+                        Click="OpenMcpDialog_Click">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="9" Height="9" Margin="0,0,6,0"
+                                 Fill="{Binding IsMcpRunning, Converter={StaticResource McpDotConv}}" />
+                        <TextBlock Text="MCP 通信" FontWeight="SemiBold" Foreground="#0F766E" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <WrapPanel VerticalAlignment="Center">
+                    <Button Content="开始" Style="{StaticResource ToolbarButtonStyle}" FontWeight="SemiBold" Foreground="#0F766E" Command="{Binding ShowStartPageCommand}" />
+                    <Button Content="新建" Style="{StaticResource ToolbarButtonStyle}" Click="NewProjectWizard_Click" />
+                    <Button Content="打开" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenProjectCommand}" />
+                    <Button Content="保存" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveProjectCommand}" />
+                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="6,2" />
+                    <Button Content="撤销" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+                    <Button Content="重做" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="6,2" />
+                    <Button Content="导入清单" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ImportBoqExcelCommand}" />
+                    <Button Content="导出报表" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ExportExcelReportCommand}" />
+                    <Button Content="导入XML/COS4" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ImportXmlProjectCommand}" />
+                    <Button Content="导出COS4" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ExportCos4ProjectCommand}" />
+                    <Button Content="导出XML" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ExportXmlProjectCommand}" />
+                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="6,2" />
+                    <Button Content="重算 (F9)" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding RecalculateCommand}" FontWeight="SemiBold" Foreground="#0F766E" />
+                    <Button Content="造价审核" Style="{StaticResource AccentTealButtonStyle}" Command="{Binding OpenAuditTabCommand}" ToolTip="打开 GCCP 7.0 造价审核（送审/审定对比 + 一键质控体检 + 指标分析）" />
+                    <TextBlock Text="  计价标准：" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="#334155" />
+                    <ComboBox Width="168" ItemsSource="{Binding StandardVersionOptions}" SelectedItem="{Binding SelectedStandardVersion}" VerticalContentAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="  计税模式：" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="#334155" />
+                    <ComboBox Width="125" ItemsSource="{Binding TaxModeOptions}" SelectedItem="{Binding SelectedTaxMode}" VerticalContentAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Bottom Status Bar -->
+        <StatusBar DockPanel.Dock="Bottom" Background="#0F292E" Foreground="White" Padding="8,3">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}" />
+            </StatusBarItem>
+            <Separator Background="#475569" Margin="8,2" />
+            <StatusBarItem>
+                <TextBlock Text="{Binding ActiveUnitProject.TotalCost, StringFormat='当前单位工程: {0:#,##0.00} 元', FallbackValue='当前单位工程: 0.00 元'}" FontWeight="SemiBold" />
+            </StatusBarItem>
+            <Separator Background="#475569" Margin="8,2" />
+            <StatusBarItem>
+                <TextBlock Text="{Binding ActiveUnitProject.UnitAreaCost, StringFormat='单方指标: {0:#,##0.00} 元/m²', FallbackValue='单方指标: 0.00 元/m²'}" />
+            </StatusBarItem>
+            <Separator Background="#475569" Margin="8,2" />
+            <StatusBarItem>
+                <TextBlock Text="{Binding McpBridgeStatus}" Foreground="#86EFAC" />
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock Text="{Binding CurrentProject.TotalCost, StringFormat='项目总造价: {0:#,##0.00} 元'}" FontWeight="Bold" Foreground="#93C5FD" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- Main Workspace Grid -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="275" MinWidth="240" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Panel: Engineering Tree & Project Info -->
+            <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="#EEF2F7" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
+                        <DockPanel>
+                            <TextBlock Text="工程结构树" FontWeight="Bold" Foreground="#1E3A5F" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                <Button Content="+单项" Style="{StaticResource ToolbarButtonStyle}" Padding="5,2" FontSize="11" Command="{Binding AddSingleProjectCommand}" />
+                                <Button Content="+单位" Style="{StaticResource ToolbarButtonStyle}" Padding="5,2" FontSize="11" Command="{Binding AddUnitProjectCommand}" />
+                                <Button Content="改名" Style="{StaticResource ToolbarButtonStyle}" Padding="5,2" FontSize="11" Click="RenameProjectNode_Click" ToolTip="重命名选中工程/单项/单位工程" />
+                                <Button Content="删" Style="{StaticResource ToolbarButtonStyle}" Padding="5,2" FontSize="11" Command="{Binding DeleteSelectedNodeCommand}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Active Unit / Project Quick Properties -->
+                    <Border DockPanel.Dock="Bottom" Background="#F8FAFC" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="26" />
+                                <RowDefinition Height="26" />
+                                <RowDefinition Height="26" />
+                                <RowDefinition Height="26" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="工程名称:" VerticalAlignment="Center" Foreground="#475569" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding CurrentProject.Name, UpdateSourceTrigger=LostFocus}" Margin="0,2" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="当前单位:" VerticalAlignment="Center" Foreground="#475569" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ActiveUnitProject.Name, UpdateSourceTrigger=LostFocus}" Margin="0,2" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="建筑面积:" VerticalAlignment="Center" Foreground="#475569" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ActiveUnitProject.BuildingArea, UpdateSourceTrigger=LostFocus}" Margin="0,2" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="总面积(m²):" VerticalAlignment="Center" Foreground="#475569" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CurrentProject.BuildingArea, UpdateSourceTrigger=LostFocus}" Margin="0,2" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+                        </Grid>
+                    </Border>
+
+                    <TreeView x:Name="ProjectTreeView" ItemsSource="{Binding ProjectTree}" BorderThickness="0" Padding="4"
+                              SelectedItemChanged="ProjectTreeView_SelectedItemChanged"
+                              MouseDoubleClick="ProjectTreeView_MouseDoubleClick">
+                        <TreeView.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="重命名..." Click="RenameProjectNode_Click" />
+                                <Separator />
+                                <MenuItem Header="新增单项工程" Command="{Binding AddSingleProjectCommand}" />
+                                <MenuItem Header="新增单位工程" Command="{Binding AddUnitProjectCommand}" />
+                                <Separator />
+                                <MenuItem Header="删除选中节点" Command="{Binding DeleteSelectedNodeCommand}" />
+                            </ContextMenu>
+                        </TreeView.ContextMenu>
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="TreeViewItem">
+                                <Setter Property="IsExpanded" Value="True" />
+                                <Setter Property="Padding" Value="4,3" />
+                                <Style.Resources>
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DBEAFE" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E2E8F0" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#0F172A" />
+                                    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#0F172A" />
+                                </Style.Resources>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate DataType="{x:Type vm:ProjectTreeNode}" ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Vertical" Margin="2,1">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#0F172A" />
+                                    <TextBlock Text="{Binding DisplayAmount}" FontSize="11" Foreground="#1D4ED8" />
+                                </StackPanel>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+            <!-- Center Workspace Tabs -->
+            <TabControl Grid.Column="2" SelectedIndex="{Binding ActiveTabIndex}" Margin="4,4,4,2">
+                <!-- TAB 1: 分部分项 -->
+                <TabItem Header="分部分项">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="480" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Collapsible Left Section Navigation Tree (GCCP 7.0 分部工程树) -->
+                        <Border Grid.Column="0" Width="195" Background="White" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,1,0"
+                                Visibility="{Binding IsSectionTreeOpen, Converter={StaticResource BoolVisConv}}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Background="#F1F5F9" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="&lt;&lt;" Style="{StaticResource ToolbarButtonStyle}" Padding="5,1" FontSize="11"
+                                                Command="{Binding ToggleSectionTreeCommand}" ToolTip="收起分部工程树" />
+                                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="0,0,4,0">
+                                            <Button Content="+" Style="{StaticResource ToolbarButtonStyle}" Padding="5,1" FontSize="11"
+                                                    Click="AddSectionDialog_Click" ToolTip="新增分部工程" />
+                                            <Button Content="改" Style="{StaticResource ToolbarButtonStyle}" Padding="5,1" FontSize="11"
+                                                    Click="RenameSectionNode_Click" ToolTip="重命名选中分部工程" />
+                                        </StackPanel>
+                                        <TextBlock Text="分部工程" FontWeight="SemiBold" Foreground="#1E3A5F" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <TreeView x:Name="SectionTreeView" ItemsSource="{Binding SectionTree}" BorderThickness="0" Padding="4"
+                                          SelectedItemChanged="SectionTreeView_SelectedItemChanged"
+                                          MouseDoubleClick="SectionTreeView_MouseDoubleClick">
+                                    <TreeView.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="新增分部工程..." Click="AddSectionDialog_Click" />
+                                            <MenuItem Header="重命名分部..." Click="RenameSectionNode_Click" />
+                                            <Separator />
+                                            <MenuItem Header="删除选中分部" Command="{Binding DeleteSelectedSectionCommand}" />
+                                        </ContextMenu>
+                                    </TreeView.ContextMenu>
+                                    <TreeView.ItemContainerStyle>
+                                        <Style TargetType="TreeViewItem">
+                                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                            <Setter Property="Padding" Value="3,3" />
+                                            <Style.Resources>
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DBEAFE" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E2E8F0" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#0F172A" />
+                                                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#0F172A" />
+                                            </Style.Resources>
+                                        </Style>
+                                    </TreeView.ItemContainerStyle>
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate DataType="{x:Type vm:SectionTreeNode}" ItemsSource="{Binding Children}">
+                                            <StackPanel Orientation="Horizontal" Margin="1,1">
+                                                <Border Width="8" Height="8" CornerRadius="1" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                        Background="#2563EB" />
+                                                <TextBlock Text="{Binding DisplayTitle}" Foreground="#0F172A" MaxWidth="128" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding DisplayTitle}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding SummaryLabel}" Foreground="#64748B" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </HierarchicalDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Left/Center BOQ + Quota Workspace -->
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="1.35*" MinHeight="180" />
+                                <RowDefinition Height="5" />
+                                <RowDefinition Height="*" MinHeight="170" />
+                            </Grid.RowDefinitions>
+
+                            <!-- BOQ Toolbar -->
+                            <Border Grid.Row="0" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                                <WrapPanel VerticalAlignment="Center">
+                                    <Button Content="清单指引" Style="{StaticResource AccentTealButtonStyle}" Command="{Binding OpenBoqGuidanceQueryWindowCommand}" ToolTip="打开清单指引（按清单自动推荐定额）" />
+                                    <Button Content="查询清单 (F2)" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding OpenBoqDrawerCommand}" ToolTip="点击弹出清单与定额查询窗口" />
+                                    <Button Content="查询定额 (F3)" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenQuotaDrawerCommand}" FontWeight="SemiBold" Foreground="#0F766E" ToolTip="点击弹出定额库与人材机查询窗口" />
+                                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,2" />
+                                    <Button Content="全部展开" Style="{StaticResource ToolbarButtonStyle}" Padding="7,3" FontSize="11" Command="{Binding ExpandAllPricingRowsCommand}" />
+                                    <Button Content="全部收起" Style="{StaticResource ToolbarButtonStyle}" Padding="7,3" FontSize="11" Command="{Binding CollapseAllPricingRowsCommand}" />
+                                    <Button Content="+ 分部" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddSectionHeaderCommand}" />
+                                    <Button Content="+ 补充清单" Style="{StaticResource ToolbarButtonStyle}" Click="OpenNewBoqDialog_Click" />
+                                    <Button Content="+ 补充定额" Style="{StaticResource ToolbarButtonStyle}" Click="OpenNewSupplementaryQuota_Click" />
+                                    <Button Content="删除" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteSelectedPricingRowCommand}" />
+                                    <Button Content="↑" Style="{StaticResource ToolbarButtonStyle}" ToolTip="上移清单行" Command="{Binding MoveBoqUpCommand}" />
+                                    <Button Content="↓" Style="{StaticResource ToolbarButtonStyle}" ToolTip="下移清单行" Command="{Binding MoveBoqDownCommand}" />
+                                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,2" />
+                                    <Button Content="Excel粘贴" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding PasteBoqFromClipboardCommand}" />
+                                    <Button Content="分部树" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ToggleSectionTreeCommand}" ToolTip="展开/收起左侧分部工程导航树" />
+                                    <TextBlock Text="{Binding ActiveUnitProject.BoqTotal, StringFormat='分部分项合价: {0:#,##0.00} 元'}"
+                                               VerticalAlignment="Center" Margin="10,0,0,0" FontWeight="Bold" Foreground="#0F766E" />
+                                </WrapPanel>
+                            </Border>
+
+                            <!-- GCCP Quick-Input Search Bar -->
+                            <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                                <DockPanel>
+                                    <TextBlock Text="快捷输入/编码名称检索：" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="0,0,6,0" />
+                                    <Button DockPanel.Dock="Right" Content="回车插入" Style="{StaticResource ToolbarButtonStyle}" Margin="6,0,0,0" Click="QuickInsertButton_Click" />
+                                    <Grid>
+                                        <TextBox x:Name="QuickInputBox"
+                                                 Text="{Binding QuickInputText, UpdateSourceTrigger=PropertyChanged}"
+                                                 Padding="6,3" VerticalContentAlignment="Center"
+                                                 ToolTip="输入清单编码或名称（如：挖土方、010502、矩形柱、混凝土、钢筋）后按回车或双击联想列表快速插入"
+                                                 PreviewKeyDown="QuickInputBox_PreviewKeyDown" />
+                                        <Popup x:Name="QuickPopup"
+                                               PlacementTarget="{Binding ElementName=QuickInputBox}"
+                                               Placement="Bottom"
+                                               IsOpen="{Binding IsQuickPopupOpen, Mode=TwoWay}"
+                                               StaysOpen="False"
+                                               AllowsTransparency="True">
+                                            <Border Background="White" BorderBrush="#94A3B8" BorderThickness="1" Width="560" MaxHeight="280">
+                                                <ListBox x:Name="QuickSuggestionsList"
+                                                         ItemsSource="{Binding QuickSuggestions}"
+                                                         SelectedItem="{Binding SelectedQuickSuggestion, Mode=TwoWay}"
+                                                         MouseDoubleClick="QuickSuggestionsList_MouseDoubleClick"
+                                                         PreviewKeyDown="QuickSuggestionsList_PreviewKeyDown">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel Margin="2,2">
+                                                                <Border Background="#EAF1FB" BorderBrush="#93C5FD" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="0,0,8,0">
+                                                                    <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="#1E3A5F" />
+                                                                </Border>
+                                                                <TextBlock Text="{Binding Code}" Width="88" FontWeight="SemiBold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding Name}" Width="220" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding Unit}" Width="45" Foreground="#475569" TextAlignment="Center" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding Extra}" Foreground="#64748B" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </Border>
+                                        </Popup>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Unified Hierarchical 分部分项 DataGrid (部 -> 清 -> 定/换) -->
+                            <DataGrid x:Name="BoqGrid" Grid.Row="2" Style="{StaticResource UnifiedPricingGridStyle}"
+                                      ItemsSource="{Binding PricingRows}"
+                                      SelectedItem="{Binding SelectedPricingRow, Mode=TwoWay}"
+                                      BeginningEdit="BoqGrid_BeginningEdit"
+                                      CellEditEnding="BoqGrid_CellEditEnding"
+                                      MouseDoubleClick="BoqGrid_MouseDoubleClick"
+                                      PreviewKeyDown="BoqGrid_PreviewKeyDown">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="清单指引（推荐配套定额）" Command="{Binding OpenBoqGuidanceQueryWindowCommand}" />
+                                        <MenuItem Header="查询清单 (F2)" Command="{Binding OpenBoqDrawerCommand}" />
+                                        <MenuItem Header="查询定额 / 套用定额 (F3)" Command="{Binding OpenQuotaDrawerCommand}" />
+                                        <MenuItem Header="查询人材机" Command="{Binding OpenResourceQueryWindowCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="定额高级换算 / 替换材料..." Click="OpenQuotaConversion_Click" />
+                                        <MenuItem Header="还原选中定额为标准定额" Command="{Binding ResetQuotaConversionCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="新增补充清单 (Ctrl+I)" Click="OpenNewBoqDialog_Click" />
+                                        <MenuItem Header="插入分部标题" Command="{Binding AddSectionHeaderCommand}" />
+                                        <MenuItem Header="新增补充定额" Click="OpenNewSupplementaryQuota_Click" />
+                                        <Separator />
+                                        <MenuItem Header="上移清单行" Command="{Binding MoveBoqUpCommand}" />
+                                        <MenuItem Header="下移清单行" Command="{Binding MoveBoqDownCommand}" />
+                                        <MenuItem Header="删除选中行" Command="{Binding DeleteSelectedPricingRowCommand}" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Setter Property="Background" Value="{Binding RowKindKey, Converter={StaticResource PricingRowBgConv}}" />
+                                        <Setter Property="FontWeight" Value="{Binding RowKindKey, Converter={StaticResource PricingWeightConv}}" />
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="序号" Binding="{Binding RowIndex}" Width="44" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+
+                                    <DataGridTemplateColumn Header="项目编码" Width="175">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="{Binding IndentMargin}" VerticalAlignment="Center">
+                                                    <Button DockPanel.Dock="Left"
+                                                            Content="{Binding ToggleSymbol}"
+                                                            Visibility="{Binding HasToggle, Converter={StaticResource BoolVisConv}}"
+                                                            Click="TogglePricingRowExpand_Click"
+                                                            Width="16" Height="16" Margin="0,0,5,0" Padding="0"
+                                                            FontSize="11" FontWeight="Bold"
+                                                            Background="White" BorderBrush="#94A3B8" Foreground="#334155"
+                                                            Cursor="Hand" ToolTip="展开/收起子目" />
+                                                    <Border DockPanel.Dock="Left" Width="12" Height="1" Background="#94A3B8" Margin="0,0,5,0"
+                                                            Visibility="{Binding IsQuota, Converter={StaticResource BoolVisConv}}"
+                                                            VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Code}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                               Foreground="#0F172A" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Code, UpdateSourceTrigger=LostFocus}" Padding="3,1" VerticalContentAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTemplateColumn Header="类别" Width="46" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding Badge, Converter={StaticResource PricingBadgeBgConv}}"
+                                                        CornerRadius="3" Padding="5,1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Badge}"
+                                                               Foreground="{Binding Badge, Converter={StaticResource PricingBadgeFgConv}}"
+                                                               FontSize="11" FontWeight="Bold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <DataGridTextColumn Header="项目名称" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="220" ElementStyle="{StaticResource WrapTextCellStyle}" />
+                                    <DataGridTextColumn Header="项目特征" Binding="{Binding FeatureDescription, UpdateSourceTrigger=LostFocus}" Width="210" ElementStyle="{StaticResource WrapTextCellStyle}" />
+                                    <DataGridTextColumn Header="单位" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="52" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                    <DataGridTemplateColumn Header="数量" Width="98">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Quantity, Converter={StaticResource QtyConv}}"
+                                                           TextAlignment="Right" VerticalAlignment="Center" Padding="3,0" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Quantity, Converter={StaticResource QtyConv}, UpdateSourceTrigger=LostFocus}"
+                                                         TextAlignment="Right" Padding="3,1" VerticalContentAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="综合单价" Binding="{Binding ComprehensiveUnitPrice, Converter={StaticResource MoneyConv}}" Width="88" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="合价(元)" Binding="{Binding TotalPrice, Converter={StaticResource MoneyConv}}" Width="102" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="人工费" Binding="{Binding LaborUnitPrice, Converter={StaticResource MoneyConv}}" Width="72" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="材料费" Binding="{Binding MaterialUnitPrice, Converter={StaticResource MoneyConv}}" Width="72" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="机械费" Binding="{Binding MachineUnitPrice, Converter={StaticResource MoneyConv}}" Width="72" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="管理费" Binding="{Binding ManagementUnitPrice, Converter={StaticResource MoneyConv}}" Width="68" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="利润" Binding="{Binding ProfitUnitPrice, Converter={StaticResource MoneyConv}}" Width="62" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <GridSplitter Grid.Row="3" Height="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                            <!-- Bottom GCCP 7.0 Detail Tabs (工料机显示 | 单价构成 | 标准换算 | 换算信息 | 特征及内容) -->
+                            <TabControl Grid.Row="4">
+                                <!-- Sub-Tab 0: 工料机显示 -->
+                                <TabItem Header="工料机显示">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,3">
+                                            <WrapPanel VerticalAlignment="Center">
+                                                <Button Content="+ 新增工料机" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddQuotaResourceCommand}" IsEnabled="{Binding IsQuotaResourceEditable}" />
+                                                <Button Content="查询人材机" Style="{StaticResource AccentTealButtonStyle}" Command="{Binding OpenResourceQueryWindowCommand}" />
+                                                <Button Content="删除工料机" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteQuotaResourceCommand}" IsEnabled="{Binding IsQuotaResourceEditable}" />
+                                                <TextBlock Text="{Binding ActiveQuotaResourceHeader}" VerticalAlignment="Center" Foreground="#0F766E" FontWeight="SemiBold" Margin="10,0,0,0" />
+                                            </WrapPanel>
+                                        </Border>
+                                        <DataGrid x:Name="QuotaResourceGrid" Style="{StaticResource CostDataGridStyle}"
+                                                  ItemsSource="{Binding ActiveQuotaResources}"
+                                                  SelectedItem="{Binding SelectedQuotaResource, Mode=TwoWay}"
+                                                  BeginningEdit="QuotaResourceGrid_BeginningEdit"
+                                                  CellEditEnding="QuotaResourceGrid_CellEditEnding">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="编码" Binding="{Binding ResourceCode, UpdateSourceTrigger=LostFocus}" Width="95" />
+                                                <DataGridTemplateColumn Header="类别" Width="65">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Category, Converter={StaticResource EnumConv}}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                                        <DataTemplate>
+                                                            <ComboBox SelectedItem="{Binding Category, UpdateSourceTrigger=PropertyChanged}"
+                                                                      ItemsSource="{Binding DataContext.ResourceCategories, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                      SelectionChanged="EnumCombo_SelectionChanged">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="名称" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="185" />
+                                                <DataGridTextColumn Header="规格型号" Binding="{Binding Spec, UpdateSourceTrigger=LostFocus}" Width="155" />
+                                                <DataGridTextColumn Header="单位" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="55" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                                <DataGridTextColumn Header="定额含量" Binding="{Binding Consumption, Converter={StaticResource QtyConv}, UpdateSourceTrigger=LostFocus}" Width="88" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                                <DataGridTextColumn Header="总用量" Binding="{Binding TotalQuantity, Converter={StaticResource QtyConv}}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                                <DataGridTextColumn Header="不含税预算价" Binding="{Binding BasePrice, Converter={StaticResource MoneyConv}, UpdateSourceTrigger=LostFocus}" Width="96" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                                <DataGridTextColumn Header="不含税市场价" Binding="{Binding MarketPrice, Converter={StaticResource MoneyConv}, UpdateSourceTrigger=LostFocus}" Width="96" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                                <DataGridTextColumn Header="市场合价(元)" Binding="{Binding MarketTotal, Converter={StaticResource MoneyConv}}" Width="108" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
+                                </TabItem>
+
+                                <!-- Sub-Tab 1: 单价构成 -->
+                                <TabItem Header="单价构成">
+                                    <Border Background="White" Padding="14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="18" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Left: Selected BOQ Composition -->
+                                            <Border Grid.Column="0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="125" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="125" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="26" />
+                                                        <RowDefinition Height="25" />
+                                                        <RowDefinition Height="25" />
+                                                        <RowDefinition Height="25" />
+                                                        <RowDefinition Height="28" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" FontWeight="Bold" FontSize="13" Foreground="#0F766E"
+                                                               Text="{Binding SelectedBoqItem.Name, StringFormat='清单综合单价构成 — {0}', FallbackValue='未选中清单'}" />
+
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="人工费单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedBoqItem.LaborUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="管理费单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding SelectedBoqItem.ManagementUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="材料费单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedBoqItem.MaterialUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="利润单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding SelectedBoqItem.ProfitUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+
+                                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="机械费单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedBoqItem.MachineUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="风险费单价：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding SelectedBoqItem.RiskUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+
+                                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="清单综合单价：" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0F766E" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedBoqItem.ComprehensiveUnitPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0D9488" FontSize="13" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="2" Text="清单合价：" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0F766E" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding SelectedBoqItem.TotalPrice, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0D9488" FontSize="13" />
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Right: Selected Quota Rates & Cost Breakdown -->
+                                            <Border Grid.Column="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="115" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="105" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="26" />
+                                                        <RowDefinition Height="26" />
+                                                        <RowDefinition Height="26" />
+                                                        <RowDefinition Height="26" />
+                                                        <RowDefinition Height="28" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="4" FontWeight="Bold" FontSize="13" Foreground="#1E293B"
+                                                               Text="{Binding SelectedQuotaItem.Code, StringFormat='定额取费参数与构成 — {0}', FallbackValue='请在上方点击选中一条【定/换】定额子目'}" />
+
+                                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="取费基数：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,2,8,2"
+                                                              SelectedItem="{Binding SelectedQuotaItem.ManagementFeeBase, UpdateSourceTrigger=PropertyChanged}"
+                                                              ItemsSource="{Binding FeeBaseOptions}"
+                                                              SelectionChanged="EnumCombo_SelectionChanged">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="调整系数：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBox Grid.Row="1" Grid.Column="3" Margin="0,2" Text="{Binding SelectedQuotaItem.AdjustmentFactor, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="管理费率(%)：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2,8,2" Text="{Binding SelectedQuotaItem.ManagementRate, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+                                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="利润率(%)：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBox Grid.Row="2" Grid.Column="3" Margin="0,2" Text="{Binding SelectedQuotaItem.ProfitRate, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="风险费率(%)：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBox Grid.Row="3" Grid.Column="1" Margin="0,2,8,2" Text="{Binding SelectedQuotaItem.RiskRate, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+                                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="定额工程量：" VerticalAlignment="Center" Foreground="#475569" />
+                                                    <TextBox Grid.Row="3" Grid.Column="3" Margin="0,2" Text="{Binding SelectedQuotaItem.Quantity, Converter={StaticResource QtyConv}, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" LostFocus="ProjectProperty_LostFocus" />
+
+                                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="定额综合单价：" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E293B" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedQuotaItem.ComprehensiveUnitCost, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0F766E" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="2" Text="定额合价：" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E293B" />
+                                                    <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding SelectedQuotaItem.TotalCost, StringFormat='{}{0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#0F766E" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </TabItem>
+
+                                <!-- Sub-Tab 2: 标准换算 (GCCP 7.0 换算列表/换算内容 + 工料机类别/系数) -->
+                                <TabItem Header="标准换算">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,3">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="高级换算/替换材料..." Style="{StaticResource ToolbarButtonStyle}" Click="OpenQuotaConversion_Click" />
+                                                    <Button Content="还原标准定额" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ResetQuotaConversionCommand}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding StandardConversionHint}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#0F766E" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Border>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.45*" MinWidth="360" />
+                                                <ColumnDefinition Width="5" />
+                                                <ColumnDefinition Width="*" MinWidth="240" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Left: 换算列表 | 换算内容 -->
+                                            <DataGrid Grid.Column="0" Style="{StaticResource CostDataGridStyle}"
+                                                      ItemsSource="{Binding StandardConversionOptions}"
+                                                      CanUserAddRows="False">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="换算列表" Binding="{Binding Label}" Width="145" IsReadOnly="True" />
+                                                    <DataGridTemplateColumn Header="换算内容" Width="225">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <Grid Margin="2,1">
+                                                                    <DockPanel Visibility="{Binding IsNumberInput, Converter={StaticResource BoolVisConv}}">
+                                                                        <Button DockPanel.Dock="Right" Content="应用" Style="{StaticResource PrimaryButtonStyle}"
+                                                                                Padding="8,1" FontSize="11" Margin="4,0,0,0"
+                                                                                Click="ApplyConversionOption_Click" />
+                                                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                                 Padding="4,1" VerticalContentAlignment="Center"
+                                                                                 PreviewKeyDown="ConversionNumberBox_PreviewKeyDown" />
+                                                                    </DockPanel>
+                                                                    <DockPanel Visibility="{Binding IsChoiceInput, Converter={StaticResource BoolVisConv}}">
+                                                                        <Button DockPanel.Dock="Right" Content="应用" Style="{StaticResource PrimaryButtonStyle}"
+                                                                                Padding="8,1" FontSize="11" Margin="4,0,0,0"
+                                                                                Click="ApplyConversionOption_Click" />
+                                                                        <ComboBox ItemsSource="{Binding Choices}"
+                                                                                  SelectedItem="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                                  VerticalContentAlignment="Center" />
+                                                                    </DockPanel>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="换算说明 / 规则" Binding="{Binding Description}" Width="*" IsReadOnly="True" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+
+                                            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                                            <!-- Right: 工料机类别 | 系数 -->
+                                            <DockPanel Grid.Column="2">
+                                                <Border DockPanel.Dock="Bottom" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="6,4">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Content="应用系数换算" Style="{StaticResource PrimaryButtonStyle}"
+                                                                Command="{Binding ApplyStandardFactorsCommand}" />
+                                                        <TextBlock Text="修改右侧系数后点击“应用系数换算”" VerticalAlignment="Center" FontSize="11" Foreground="#64748B" />
+                                                    </DockPanel>
+                                                </Border>
+                                                <DataGrid Style="{StaticResource CostDataGridStyle}"
+                                                          ItemsSource="{Binding StandardFactorRows}">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn Header="工料机类别" Binding="{Binding CategoryLabel}" Width="*" IsReadOnly="True" />
+                                                        <DataGridTextColumn Header="系数" Binding="{Binding Factor, UpdateSourceTrigger=PropertyChanged}" Width="110" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            </DockPanel>
+                                        </Grid>
+                                    </DockPanel>
+                                </TabItem>
+
+                                <!-- Sub-Tab 3: 换算信息 -->
+                                <TabItem Header="换算信息">
+                                    <Border Background="White" Padding="14">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <Button DockPanel.Dock="Right" Content="还原为原始标准定额" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ResetQuotaConversionCommand}" />
+                                                <TextBlock Text="当前选中定额换算记录" FontWeight="Bold" FontSize="13" Foreground="#0F766E" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <Border Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="12">
+                                                <TextBlock Text="{Binding QuotaConversionDetailsText}" TextWrapping="Wrap" LineHeight="22" Foreground="#1E293B" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </TabItem>
+
+                                <!-- Sub-Tab 4: 特征及内容 -->
+                                <TabItem Header="特征及内容">
+                                    <Border Background="White" Padding="10">
+                                        <TextBox Text="{Binding SelectedBoqItem.FeatureDescription, UpdateSourceTrigger=LostFocus}"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                                 BorderBrush="#CBD5E1" Padding="8" LostFocus="ProjectProperty_LostFocus" />
+                                    </Border>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+
+                        <GridSplitter Grid.Column="2" Width="4" HorizontalAlignment="Stretch" Background="#E2E8F0"
+                                      Visibility="{Binding IsQueryDrawerOpen, Converter={StaticResource BoolVisConv}}" />
+
+                        <!-- Right GCCP Collapsible Query Drawer (13/24清单 & 定额库) -->
+                        <Border Grid.Column="3" Width="385" Background="White" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0"
+                                Visibility="{Binding IsQueryDrawerOpen, Converter={StaticResource BoolVisConv}}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Background="#1E3A5F" Padding="8,5">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="×" Padding="6,0" Background="Transparent" Foreground="White" BorderThickness="0" Cursor="Hand"
+                                                Command="{Binding ToggleQueryDrawerCommand}" ToolTip="收起查询库" />
+                                        <TextBlock Text="查询清单与定额库（双击即可插入/套用）" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+
+                                <TabControl SelectedIndex="{Binding QueryDrawerTabIndex}">
+                                    <!-- Drawer Tab 0: 13/24 标准清单库 -->
+                                    <TabItem Header="标准清单库 (13/24)">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="1.35*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <StackPanel Grid.Row="0" Margin="6" Orientation="Vertical">
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <ComboBox Width="78" ItemsSource="{Binding BoqCatalogVersionOptions}" SelectedItem="{Binding BoqCatalogVersionFilter}" Margin="0,0,4,0" />
+                                                    <ComboBox Width="130" ItemsSource="{Binding BoqCatalogSpecialtyOptions}" SelectedItem="{Binding BoqCatalogSpecialtyFilter}" Margin="0,0,4,0" />
+                                                    <TextBlock Text="{Binding BoqCatalogCountSummary}" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <ComboBox ItemsSource="{Binding BoqCatalogChapterOptions}" SelectedItem="{Binding BoqCatalogChapterFilter}" Margin="0,0,0,4" />
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="插入清单" Style="{StaticResource PrimaryButtonStyle}" Margin="4,0,0,0" Command="{Binding InsertSelectedStandardBoqCommand}" />
+                                                    <TextBox Text="{Binding BoqCatalogSearchText, UpdateSourceTrigger=PropertyChanged}" Padding="5,3"
+                                                             ToolTip="按9位清单编码、项目名称或项目特征检索" />
+                                                </DockPanel>
+                                            </StackPanel>
+
+                                            <DataGrid x:Name="StandardBoqGrid" Grid.Row="1" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                                      ItemsSource="{Binding StandardBoqEntries}"
+                                                      SelectedItem="{Binding SelectedStandardBoqEntry, Mode=TwoWay}"
+                                                      MouseDoubleClick="StandardBoqGrid_MouseDoubleClick">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="版本" Binding="{Binding StandardVersion}" Width="50" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                                    <DataGridTextColumn Header="项目编码" Binding="{Binding Code}" Width="82" />
+                                                    <DataGridTextColumn Header="项目名称" Binding="{Binding Name}" Width="*" />
+                                                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="44" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+
+                                            <Border Grid.Row="2" Background="#F8FAFC" BorderBrush="#CBD5E1" BorderThickness="0,1,0,0" Padding="8" MaxHeight="185">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding SelectedStandardBoqEntry.SectionName, FallbackValue='点击上方清单查看特征与计算规则'}" FontWeight="Bold" Foreground="#1E3A5F" Margin="0,0,0,3" />
+                                                        <TextBlock Text="【项目特征】" FontWeight="SemiBold" FontSize="11" Foreground="#334155" />
+                                                        <TextBlock Text="{Binding SelectedStandardBoqEntry.FeatureTemplate}" TextWrapping="Wrap" FontSize="11" Foreground="#475569" Margin="0,0,0,4" />
+                                                        <TextBlock Text="【工程量计算规则】" FontWeight="SemiBold" FontSize="11" Foreground="#334155" />
+                                                        <TextBlock Text="{Binding SelectedStandardBoqEntry.CalcRule}" TextWrapping="Wrap" FontSize="11" Foreground="#475569" Margin="0,0,0,4" />
+                                                        <TextBlock Text="【工作内容】" FontWeight="SemiBold" FontSize="11" Foreground="#334155" />
+                                                        <TextBlock Text="{Binding SelectedStandardBoqEntry.WorkContent}" TextWrapping="Wrap" FontSize="11" Foreground="#475569" />
+                                                    </StackPanel>
+                                                </ScrollViewer>
+                                            </Border>
+                                        </Grid>
+                                    </TabItem>
+
+                                    <!-- Drawer Tab 1: 定额库 -->
+                                    <TabItem Header="定额库 (F3)">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Top" Margin="6">
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <ComboBox Width="178" ItemsSource="{Binding CatalogLibraries}" SelectedItem="{Binding QuotaLibraryFilter}" Margin="0,0,4,0" />
+                                                    <TextBlock Text="{Binding QuotaCatalogCountSummary}" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <ComboBox Width="115" ItemsSource="{Binding CatalogSpecialties}" SelectedItem="{Binding QuotaSpecialtyFilter}" Margin="0,0,4,0" />
+                                                    <Button DockPanel.Dock="Right" Content="+ 补充定额" Style="{StaticResource ToolbarButtonStyle}" Click="OpenNewSupplementaryQuota_Click" />
+                                                    <TextBox Text="{Binding QuotaSearchText, UpdateSourceTrigger=PropertyChanged}" Padding="5,3"
+                                                             ToolTip="按定额编号或名称检索（支持广东2018定额库，如 A1-1-1、C10-1-68、混凝土）" />
+                                                </DockPanel>
+                                                <Button Content="套用选中定额到当前清单" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplySelectedCatalogQuotaCommand}" />
+                                            </StackPanel>
+
+                                            <DataGrid x:Name="DrawerQuotaGrid" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                                      ItemsSource="{Binding CatalogEntries}"
+                                                      SelectedItem="{Binding SelectedCatalogEntry, Mode=TwoWay}"
+                                                      MouseDoubleClick="DrawerQuotaGrid_MouseDoubleClick">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="专业" Binding="{Binding Specialty}" Width="75" />
+                                                    <DataGridTextColumn Header="定额编号" Binding="{Binding Code}" Width="82" />
+                                                    <DataGridTextColumn Header="定额名称" Binding="{Binding Name}" Width="*" />
+                                                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="46" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </TabItem>
+                                </TabControl>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 2: 措施项目 -->
+                <TabItem Header="措施项目">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                            <WrapPanel>
+                                <Button Content="+ 新增措施项目" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddMeasureItemCommand}" />
+                                <Button Content="删除措施项目" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteMeasureItemCommand}" />
+                                <TextBlock Text="  基数可用变量: FBFX(分部分项), FBFX_LABOR(人工), FBFX_LM(人工+机械)" VerticalAlignment="Center" Foreground="#64748B" />
+                                <TextBlock Text="{Binding ActiveUnitProject.MeasureTotal, StringFormat='  措施合价: {0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E3A5F" />
+                            </WrapPanel>
+                        </Border>
+                        <DataGrid Style="{StaticResource CostDataGridStyle}"
+                                  ItemsSource="{Binding MeasureItems}"
+                                  SelectedItem="{Binding SelectedMeasureItem, Mode=TwoWay}"
+                                  CellEditEnding="MeasureGrid_CellEditEnding">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="Background" Value="{Binding IsNonCompetitive, Converter={StaticResource NonCompBgConv}}" />
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="序号" Binding="{Binding SortOrder}" Width="48" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="编码" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" Width="115" />
+                                <DataGridTextColumn Header="措施项目名称" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="230" />
+                                <DataGridTemplateColumn Header="类别" Width="105">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding MeasureKind, Converter={StaticResource EnumConv}}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <ComboBox SelectedItem="{Binding MeasureKind, UpdateSourceTrigger=PropertyChanged}"
+                                                      ItemsSource="{Binding DataContext.MeasureKindOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      SelectionChanged="EnumCombo_SelectionChanged">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="基数公式" Binding="{Binding CalculationBaseExpression, UpdateSourceTrigger=LostFocus}" Width="125" />
+                                <DataGridTextColumn Header="费率%" Binding="{Binding Rate, UpdateSourceTrigger=LostFocus}" Width="75" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="单位" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="55" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="工程量" Binding="{Binding Quantity, Converter={StaticResource QtyConv}, UpdateSourceTrigger=LostFocus}" Width="85" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="单价" Binding="{Binding UnitPrice, Converter={StaticResource MoneyConv}, UpdateSourceTrigger=LostFocus}" Width="85" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="合价(元)" Binding="{Binding TotalPrice, Converter={StaticResource MoneyConv}}" Width="115" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridCheckBoxColumn Header="不可竞争" Binding="{Binding IsNonCompetitive, UpdateSourceTrigger=PropertyChanged}" Width="72" />
+                                <DataGridTextColumn Header="备注" Binding="{Binding Remark, UpdateSourceTrigger=LostFocus}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- TAB 3: 其他项目 -->
+                <TabItem Header="其他项目">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                            <WrapPanel>
+                                <Button Content="+ 新增其他项目" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddOtherItemCommand}" />
+                                <Button Content="+ 暂列金额" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddOtherProvisionalSumCommand}" />
+                                <Button Content="+ 暂估价" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddOtherProvisionalEstimateCommand}" />
+                                <Button Content="+ 计日工" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddOtherDayworkCommand}" />
+                                <Button Content="+ 总承包服务费" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddOtherGeneralContractingCommand}" />
+                                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,2" />
+                                <Button Content="重置标准项" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ResetStandardOtherItemsCommand}" ToolTip="恢复 GB/T 50500 标准 5 类其他项目模板" />
+                                <Button Content="删除选中行" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteOtherItemCommand}" />
+                                <TextBlock Text="{Binding ActiveUnitProject.OtherTotal, StringFormat='  其他项目合价: {0:#,##0.00} 元'}" VerticalAlignment="Center" FontWeight="Bold" Foreground="#1E3A5F" Margin="12,0,0,0" />
+                            </WrapPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Bottom" Background="#EEF2F7" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+                            <WrapPanel>
+                                <TextBlock Text="{Binding OtherProvisionalSumTotal, StringFormat='暂列金额：{0:#,##0.00} 元'}" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="0,0,22,0" />
+                                <TextBlock Text="{Binding OtherEstimateTotal, StringFormat='暂估价：{0:#,##0.00} 元'}" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="0,0,22,0" />
+                                <TextBlock Text="{Binding OtherDayworkTotal, StringFormat='计日工：{0:#,##0.00} 元'}" FontWeight="SemiBold" Foreground="#1E3A5F" Margin="0,0,22,0" />
+                                <TextBlock Text="{Binding OtherGeneralContractingTotal, StringFormat='总承包服务费：{0:#,##0.00} 元'}" FontWeight="SemiBold" Foreground="#1E3A5F" />
+                            </WrapPanel>
+                        </Border>
+                        <DataGrid Style="{StaticResource CostDataGridStyle}"
+                                  ItemsSource="{Binding OtherItems}"
+                                  SelectedItem="{Binding SelectedOtherItem, Mode=TwoWay}"
+                                  CellEditEnding="OtherGrid_CellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="序号" Binding="{Binding SortOrder}" Width="50" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="编码" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" Width="100" />
+                                <DataGridTextColumn Header="项目名称" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="240" />
+                                <DataGridTemplateColumn Header="项目类别" Width="155">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Kind, Converter={StaticResource EnumConv}}" VerticalAlignment="Center" Padding="4,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <ComboBox SelectedItem="{Binding Kind, UpdateSourceTrigger=PropertyChanged}"
+                                                      ItemsSource="{Binding DataContext.OtherKindOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                      SelectionChanged="EnumCombo_SelectionChanged">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Converter={StaticResource EnumConv}}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="单位" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="60" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="数量" Binding="{Binding Quantity, Converter={StaticResource QtyConv}, UpdateSourceTrigger=LostFocus}" Width="90" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="单价(元)" Binding="{Binding UnitPrice, Converter={StaticResource MoneyConv}, UpdateSourceTrigger=LostFocus}" Width="110" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="合价(元)" Binding="{Binding TotalPrice, Converter={StaticResource MoneyConv}}" Width="125" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="备注" Binding="{Binding Remark, UpdateSourceTrigger=LostFocus}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- TAB 4: 人材机汇总 -->
+                <TabItem Header="人材机汇总">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="类别：" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox Width="90" ItemsSource="{Binding ResourceCategoryOptions}" SelectedItem="{Binding ResourceCategoryFilter}" Margin="0,0,12,0" />
+                                <TextBlock Text="搜索：" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="200" Text="{Binding ResourceSearchText, UpdateSourceTrigger=PropertyChanged}" Padding="4,2" Margin="0,0,14,0" />
+                                <TextBlock Text="提示：直接修改【市场单价】将实时同步调差全单位工程所有定额！" VerticalAlignment="Center" Foreground="#2563EB" />
+                            </WrapPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Bottom" Background="#EEF2F7" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding ResourceMarketTotal, StringFormat='筛选人材机市场合价：{0:#,##0.00} 元'}" FontWeight="Bold" Foreground="#1E3A5F" Margin="0,0,24,0" />
+                                <TextBlock Text="{Binding ResourcePriceDiffTotal, StringFormat='材料/人工价差合计：{0:#,##0.00} 元'}" FontWeight="SemiBold" Foreground="#B45309" />
+                            </StackPanel>
+                        </Border>
+                        <DataGrid x:Name="ResourceSummaryGrid" Style="{StaticResource CostDataGridStyle}"
+                                  ItemsSource="{Binding FilteredResources}"
+                                  CellEditEnding="ResourceSummaryGrid_CellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="编码" Binding="{Binding ResourceCode}" Width="100" IsReadOnly="True" />
+                                <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="190" IsReadOnly="True" />
+                                <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}" Width="170" IsReadOnly="True" />
+                                <DataGridTextColumn Header="类别" Binding="{Binding Category, Converter={StaticResource EnumConv}}" Width="65" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="60" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="总用量" Binding="{Binding TotalQuantity, Converter={StaticResource QtyConv}}" Width="100" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="基期单价" Binding="{Binding BasePrice, Converter={StaticResource MoneyConv}}" Width="90" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="市场单价(可调差)" Binding="{Binding MarketPrice, Converter={StaticResource MoneyConv}, UpdateSourceTrigger=LostFocus}" Width="115" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="市场合价(元)" Binding="{Binding MarketTotal, Converter={StaticResource MoneyConv}}" Width="120" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="价差(元)" Binding="{Binding PriceDiff, Converter={StaticResource MoneyConv}}" Width="110" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="引用处" Binding="{Binding UsageCount}" Width="65" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- TAB 5: 费用汇总 -->
+                <TabItem Header="费用汇总">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                            <WrapPanel>
+                                <Button Content="+ 自定义费用行" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding AddFeeRowCommand}" />
+                                <Button Content="删除自定义行" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteFeeRowCommand}" />
+                                <Button Content="重置标准取费模板" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ResetFeeTemplateCommand}" />
+                            </WrapPanel>
+                        </Border>
+                        <Border DockPanel.Dock="Bottom" Background="#F8FAFC" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="10,6">
+                            <TextBlock Foreground="#475569" TextWrapping="Wrap"
+                                       Text="可用公式变量：FBFX(分部分项)、FBFX_LABOR(分部分项人工)、FBFX_LM(人工+机械)、CSXM(措施项目)、QTXM(其他项目)、RATE(当前行费率%)、RATE_DEC(RATE/100) 以及前置费用代号（如 F1+F2+F3+F4）。引擎基于有向无环图(DAG)自动按依赖拓扑求值。" />
+                        </Border>
+                        <DataGrid Style="{StaticResource CostDataGridStyle}"
+                                  ItemsSource="{Binding FeeRows}"
+                                  SelectedItem="{Binding SelectedFeeRow, Mode=TwoWay}"
+                                  CellEditEnding="FeeGrid_CellEditEnding">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="序号" Binding="{Binding SortOrder}" Width="50" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="代号" Binding="{Binding Code, UpdateSourceTrigger=LostFocus}" Width="75" />
+                                <DataGridTextColumn Header="费用名称" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="210" />
+                                <DataGridTextColumn Header="计算公式" Binding="{Binding Formula, UpdateSourceTrigger=LostFocus}" Width="240" />
+                                <DataGridTextColumn Header="费率(%)" Binding="{Binding Rate, UpdateSourceTrigger=LostFocus}" Width="90" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="金额(元)" Binding="{Binding Amount, Converter={StaticResource MoneyConv}}" Width="140" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="说明 / 诊断" Binding="{Binding Remark, UpdateSourceTrigger=LostFocus}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- TAB 6: 定额库 -->
+                <TabItem Header="定额库">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="1.3*" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="6,4">
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock Text="定额库：" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox Width="178" ItemsSource="{Binding CatalogLibraries}" SelectedItem="{Binding QuotaLibraryFilter}" Margin="0,0,10,0" />
+                                <TextBlock Text="专业：" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <ComboBox Width="135" ItemsSource="{Binding CatalogSpecialties}" SelectedItem="{Binding QuotaSpecialtyFilter}" Margin="0,0,10,0" />
+                                <TextBlock Text="检索：" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                <TextBox Width="180" Text="{Binding QuotaSearchText, UpdateSourceTrigger=PropertyChanged}" Padding="4,2" Margin="0,0,10,0" />
+                                <Button Content="套用到当前选中清单" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ApplySelectedCatalogQuotaCommand}" />
+                                <Button Content="+ 新增定额" Style="{StaticResource ToolbarButtonStyle}" Click="OpenNewCatalogQuota_Click" />
+                                <Button Content="删除定额" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding DeleteSelectedCatalogQuotaCommand}" />
+                                <Button Content="导出导入模板" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ExportQuotaTemplateCommand}" />
+                                <Button Content="Excel导入定额" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ImportQuotaExcelCommand}" />
+                                <TextBlock Text="{Binding QuotaCatalogCountSummary}" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="#475569" />
+                            </WrapPanel>
+                        </Border>
+
+                        <DataGrid Grid.Row="1" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                  ItemsSource="{Binding CatalogEntries}"
+                                  SelectedItem="{Binding SelectedCatalogEntry, Mode=TwoWay}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="定额库" Binding="{Binding LibraryName}" Width="165" />
+                                <DataGridTextColumn Header="专业" Binding="{Binding Specialty}" Width="95" />
+                                <DataGridTextColumn Header="定额编号" Binding="{Binding Code}" Width="105" />
+                                <DataGridTextColumn Header="定额名称" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="65" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                <DataGridTextColumn Header="取费基数" Binding="{Binding ManagementFeeBase, Converter={StaticResource EnumConv}}" Width="115" />
+                                <DataGridTextColumn Header="管理费%" Binding="{Binding DefaultManagementRate}" Width="75" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                <DataGridTextColumn Header="利润%" Binding="{Binding DefaultProfitRate}" Width="65" ElementStyle="{StaticResource RightTextCellStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <GridSplitter Grid.Row="2" Height="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                        <DockPanel Grid.Row="3">
+                            <Border DockPanel.Dock="Top" Background="#EEF2F7" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                                <TextBlock Text="{Binding SelectedCatalogEntry.Name, StringFormat='定额标准工料机消耗量预览 — {0}', FallbackValue='定额标准工料机消耗量预览'}" FontWeight="SemiBold" Foreground="#1E3A5F" />
+                            </Border>
+                            <DataGrid Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                      ItemsSource="{Binding SelectedCatalogEntry.Resources}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="工料机编码" Binding="{Binding ResourceCode}" Width="110" />
+                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="180" />
+                                    <DataGridTextColumn Header="规格型号" Binding="{Binding Spec}" Width="180" />
+                                    <DataGridTextColumn Header="类别" Binding="{Binding Category, Converter={StaticResource EnumConv}}" Width="75" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                    <DataGridTextColumn Header="单位" Binding="{Binding Unit}" Width="65" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                    <DataGridTextColumn Header="定额消耗量" Binding="{Binding Consumption, Converter={StaticResource QtyConv}}" Width="100" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="基期单价" Binding="{Binding BasePrice, Converter={StaticResource MoneyConv}}" Width="95" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                    <DataGridTextColumn Header="参考市场价" Binding="{Binding MarketPrice, Converter={StaticResource MoneyConv}}" Width="95" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 7 (Index 6): 造价审核 (GCCP 7.0 送审/审定对比 + 一键质控清标 + 造价指标) -->
+                <TabItem Header="造价审核">
+                    <TabControl SelectedIndex="{Binding AuditSubTabIndex}" Margin="2">
+                        <!-- Audit Sub-Tab 0: 送审/审定对比审核 -->
+                        <TabItem Header="送审 / 审定对比审核">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Content="导出审核报告 (.xlsx)" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ExportAuditReportExcelCommand}" />
+                                        </StackPanel>
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <Button Content="载入送审文件 (.COS4/.xml/.cost)" Style="{StaticResource AccentTealButtonStyle}" Command="{Binding LoadAuditBaselineFileCommand}" />
+                                            <Button Content="以当前工程设为送审基准" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding SnapshotCurrentAsBaselineCommand}" />
+                                            <Button Content="刷新对比" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding RefreshAuditComparisonCommand}" />
+                                            <TextBlock Text="  筛选：" VerticalAlignment="Center" Margin="8,0,4,0" Foreground="#475569" />
+                                            <ComboBox Width="125" ItemsSource="{Binding AuditComparisonFilterOptions}" SelectedItem="{Binding AuditComparisonFilter}" />
+                                            <TextBlock Text="{Binding AuditBaselineName, StringFormat='  送审基准：{0}'}" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold" Foreground="#0F766E" />
+                                        </WrapPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- KPI Strip -->
+                                <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="6,6,6,4">
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="送审总造价" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding AuditSubmittedTotal, StringFormat='{}{0:#,##0.00} 元'}" FontSize="15" FontWeight="Bold" Foreground="#1E293B" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="审定总造价" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding AuditAuditedTotal, StringFormat='{}{0:#,##0.00} 元'}" FontSize="15" FontWeight="Bold" Foreground="#0F766E" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#FFF7ED" BorderBrush="#FDBA74" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="审增合计 (+)" FontSize="11" Foreground="#C2410C" />
+                                            <TextBlock Text="{Binding AuditIncreaseTotal, StringFormat='+{0:#,##0.00} 元'}" FontSize="15" FontWeight="Bold" Foreground="#C2410C" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#ECFDF5" BorderBrush="#6EE7B7" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="审减合计 (-)" FontSize="11" Foreground="#047857" />
+                                            <TextBlock Text="{Binding AuditDecreaseTotal, StringFormat='-{0:#,##0.00} 元'}" FontSize="15" FontWeight="Bold" Foreground="#047857" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#F8FAFC" BorderBrush="#94A3B8" BorderThickness="1" CornerRadius="5" Padding="10,7">
+                                        <StackPanel>
+                                            <TextBlock Text="净审增减 / 审增减率" FontSize="11" Foreground="#475569" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <TextBlock Text="{Binding AuditNetDelta, Converter={StaticResource SignedMoneyConv}}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" />
+                                                <TextBlock Text="{Binding AuditNetDeltaRatePercent, StringFormat=' ({0:+0.00;-0.00;0.00}%)'}" FontSize="13" FontWeight="SemiBold" Foreground="#0F766E" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <Grid Margin="6,2,6,6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="130" MinHeight="95" />
+                                        <RowDefinition Height="5" />
+                                        <RowDefinition Height="*" MinHeight="180" />
+                                    </Grid.RowDefinitions>
+
+                                    <DataGrid Grid.Row="0" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                              ItemsSource="{Binding AuditUnitComparisonRows}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="单位工程名称" Binding="{Binding UnitName}" Width="210" />
+                                            <DataGridTextColumn Header="专业" Binding="{Binding Specialty}" Width="90" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                            <DataGridTextColumn Header="送审造价" Binding="{Binding SubmittedTotal, Converter={StaticResource MoneyConv}}" Width="115" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审定造价" Binding="{Binding AuditedTotal, Converter={StaticResource MoneyConv}}" Width="115" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审增(+)" Binding="{Binding IncreaseAmount, Converter={StaticResource MoneyConv}}" Width="105" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审减(-)" Binding="{Binding DecreaseAmount, Converter={StaticResource MoneyConv}}" Width="105" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="净审增减额" Binding="{Binding NetDelta, Converter={StaticResource SignedMoneyConv}}" Width="115" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审增减率%" Binding="{Binding DeltaRatePercent, StringFormat={}{0:+0.00;-0.00;0.00}%}" Width="88" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch" Background="#E2E8F0" />
+
+                                    <DataGrid x:Name="AuditComparisonGrid" Grid.Row="2" Style="{StaticResource CostDataGridStyle}"
+                                              ItemsSource="{Binding AuditBoqComparisonRows}"
+                                              SelectedItem="{Binding SelectedAuditComparisonRow, Mode=TwoWay}"
+                                              MouseDoubleClick="AuditComparisonGrid_MouseDoubleClick">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="单位工程" Binding="{Binding UnitName}" Width="125" IsReadOnly="True" />
+                                            <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="72" IsReadOnly="True" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                            <DataGridTextColumn Header="清单编码" Binding="{Binding Code}" Width="105" IsReadOnly="True" />
+                                            <DataGridTextColumn Header="清单名称" Binding="{Binding Name}" Width="175" IsReadOnly="True" />
+                                            <DataGridTextColumn Header="送审量" Binding="{Binding SubmittedQty, Converter={StaticResource QtyConv}}" Width="76" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审定量" Binding="{Binding AuditedQty, Converter={StaticResource QtyConv}}" Width="76" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="量差" Binding="{Binding QtyDelta, Converter={StaticResource QtyConv}}" Width="72" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="送审单价" Binding="{Binding SubmittedUnitPrice, Converter={StaticResource MoneyConv}}" Width="84" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审定单价" Binding="{Binding AuditedUnitPrice, Converter={StaticResource MoneyConv}}" Width="84" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="送审合价" Binding="{Binding SubmittedTotal, Converter={StaticResource MoneyConv}}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审定合价" Binding="{Binding AuditedTotal, Converter={StaticResource MoneyConv}}" Width="92" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="净审增减" Binding="{Binding NetDelta, Converter={StaticResource SignedMoneyConv}}" Width="94" IsReadOnly="True" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="审核说明（可编辑，双击定位）" Binding="{Binding AuditReason, UpdateSourceTrigger=LostFocus}" Width="180" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- Audit Sub-Tab 1: 一键质控与清标检查 -->
+                        <TabItem Header="一键质控与清标检查">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Background="{StaticResource ToolbarBgBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="8,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="导出体检报告 (.xlsx)" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ExportAuditReportExcelCommand}" />
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <Button Content="立即体检当前工程" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding RunLiveQualityAuditCommand}" />
+                                            <Button Content="审核外部 COS4 / XML..." Style="{StaticResource ToolbarButtonStyle}" Click="AuditXmlFile_Click" />
+                                            <TextBlock Text="  级别筛选：" VerticalAlignment="Center" Margin="8,0,4,0" />
+                                            <ComboBox Width="115" ItemsSource="{Binding AuditSeverityFilterOptions}" SelectedItem="{Binding AuditSeverityFilter}" />
+                                            <Border Background="#FEE2E2" CornerRadius="4" Padding="8,2" Margin="12,0,4,0">
+                                                <TextBlock Text="{Binding AuditErrorCount, StringFormat='错误 {0}'}" Foreground="#B91C1C" FontWeight="Bold" />
+                                            </Border>
+                                            <Border Background="#FEF3C7" CornerRadius="4" Padding="8,2" Margin="2,0,4,0">
+                                                <TextBlock Text="{Binding AuditWarningCount, StringFormat='警告 {0}'}" Foreground="#B45309" FontWeight="Bold" />
+                                            </Border>
+                                            <Border Background="#E0F2FE" CornerRadius="4" Padding="8,2" Margin="2,0,0,0">
+                                                <TextBlock Text="{Binding AuditInfoCount, StringFormat='提示 {0}'}" Foreground="#0369A1" FontWeight="Bold" />
+                                            </Border>
+                                        </WrapPanel>
+                                    </DockPanel>
+                                </Border>
+
+                                <Border DockPanel.Dock="Top" Background="#F0FDFA" BorderBrush="#CCFBF1" BorderThickness="0,0,0,1" Padding="10,6">
+                                    <TextBlock Text="{Binding AuditQualitySummaryText}" Foreground="#0F766E" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Border>
+
+                                <DataGrid x:Name="AuditQualityGrid" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True" Margin="6"
+                                          ItemsSource="{Binding FilteredAuditFindings}"
+                                          SelectedItem="{Binding SelectedAuditFinding, Mode=TwoWay}"
+                                          MouseDoubleClick="AuditQualityGrid_MouseDoubleClick">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="级别" Width="74">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding Severity, Converter={StaticResource AuditBgConv}}"
+                                                            CornerRadius="3" Padding="6,2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Severity}" Foreground="{Binding Severity, Converter={StaticResource AuditFgConv}}"
+                                                                   FontSize="11" FontWeight="Bold" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="检查类别" Binding="{Binding Category}" Width="145" />
+                                        <DataGridTextColumn Header="所在单位工程" Binding="{Binding Location}" Width="165" />
+                                        <DataGridTextColumn Header="定位编码" Binding="{Binding BoqCode}" Width="115" />
+                                        <DataGridTextColumn Header="问题描述（双击跳转到对应清单项）" Binding="{Binding Message}" Width="*" ElementStyle="{StaticResource WrapTextCellStyle}" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- Audit Sub-Tab 2: 造价指标分析 -->
+                        <TabItem Header="造价指标分析">
+                            <DockPanel Margin="6">
+                                <UniformGrid DockPanel.Dock="Top" Columns="6" Margin="0,0,0,8">
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="工程总造价" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorTotalCost, StringFormat='{}{0:#,##0.00} 元'}" FontSize="14" FontWeight="Bold" Foreground="#0F766E" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="建筑面积" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorBuildingArea, StringFormat='{}{0:#,##0.##} m²'}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="单方造价指标" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorUnitAreaCost, StringFormat='{}{0:#,##0.00} 元/m²'}" FontSize="14" FontWeight="Bold" Foreground="#0D9488" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="分部分项占比" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorBoqShare, StringFormat='{}{0:0.00}%'}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="措施项目占比" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorMeasureShare, StringFormat='{}{0:0.00}%'}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="10,7">
+                                        <StackPanel>
+                                            <TextBlock Text="增值税占比" FontSize="11" Foreground="#64748B" />
+                                            <TextBlock Text="{Binding IndicatorTaxShare, StringFormat='{}{0:0.00}%'}" FontSize="14" FontWeight="Bold" Foreground="#1E293B" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.45*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <DataGrid Grid.Column="0" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                              ItemsSource="{Binding AuditSectionIndicators}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="单位工程" Binding="{Binding UnitName}" Width="145" />
+                                            <DataGridTextColumn Header="分部工程" Binding="{Binding SectionName}" Width="*" />
+                                            <DataGridTextColumn Header="清单数" Binding="{Binding BoqCount}" Width="65" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                                            <DataGridTextColumn Header="合价(元)" Binding="{Binding TotalPrice, Converter={StaticResource MoneyConv}}" Width="110" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="占总价%" Binding="{Binding SharePercent, StringFormat={}{0:0.00}%}" Width="78" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="单方(元/m²)" Binding="{Binding UnitAreaCost, Converter={StaticResource MoneyConv}}" Width="95" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <DataGrid Grid.Column="2" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                                              ItemsSource="{Binding AuditCostStructureRows}">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="造价费用构成" Binding="{Binding ItemName}" Width="*" />
+                                            <DataGridTextColumn Header="金额(元)" Binding="{Binding Amount, Converter={StaticResource MoneyConv}}" Width="120" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                            <DataGridTextColumn Header="占比%" Binding="{Binding SharePercent, StringFormat={}{0:0.00}%}" Width="82" ElementStyle="{StaticResource RightTextCellStyle}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </Grid>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+
+    <!-- GCCP 7.0 Start Page Overlay -->
+    <Grid Visibility="{Binding IsStartPageVisible, Converter={StaticResource BoolVisConv}}" Background="#F8FAFC">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Deep-Teal Sidebar -->
+        <Border Grid.Column="0" Background="#0F292E" Padding="18,24">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="CostCraft 云计价" FontSize="20" FontWeight="Bold" Foreground="White" />
+                    <TextBlock Text="GB/T 50500 工程造价平台 · 7.0 模式" FontSize="11" Foreground="#93C5FD" Margin="0,4,0,28" />
+
+                    <Button Content="＋ 新建工程向导" HorizontalContentAlignment="Left" Padding="14,10" Margin="0,0,0,8"
+                            Background="#2563EB" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"
+                            Click="NewProjectWizard_Click" />
+
+                    <Button Content="打开本地工程 (.cost)" HorizontalContentAlignment="Left" Padding="14,9" Margin="0,0,0,6"
+                            Background="#294A75" Foreground="White" BorderThickness="0" Cursor="Hand"
+                            Command="{Binding OpenProjectCommand}" />
+
+                    <Button Content="导入 XML 电子标 (.xml)" HorizontalContentAlignment="Left" Padding="14,9" Margin="0,0,0,6"
+                            Background="#294A75" Foreground="White" BorderThickness="0" Cursor="Hand"
+                            Command="{Binding ImportXmlProjectCommand}" />
+
+                    <Button Content="XML 造价文件审核..." HorizontalContentAlignment="Left" Padding="14,9" Margin="0,0,0,18"
+                            Background="#294A75" Foreground="White" BorderThickness="0" Cursor="Hand"
+                            Click="AuditXmlFile_Click" />
+
+                    <Separator Background="#335888" Margin="0,0,0,16" />
+
+                    <Button Content="打开示范工程（1#综合楼）" HorizontalContentAlignment="Left" Padding="14,9" Margin="0,0,0,6"
+                            Background="#163050" Foreground="#DBEAFE" BorderBrush="#3B6294" BorderThickness="1" Cursor="Hand"
+                            Command="{Binding OpenSampleProjectCommand}" />
+
+                    <Button Content="返回当前编辑工程 →" HorizontalContentAlignment="Left" Padding="14,9"
+                            Background="#163050" Foreground="#DBEAFE" BorderBrush="#3B6294" BorderThickness="1" Cursor="Hand"
+                            Command="{Binding ReturnToWorkspaceCommand}" />
+                </StackPanel>
+
+                <!-- Bottom MCP Status Button -->
+                <Button DockPanel.Dock="Bottom" VerticalAlignment="Bottom"
+                        Background="#163050" BorderBrush="#3B6294" BorderThickness="1" Padding="12,8" Cursor="Hand"
+                        Click="OpenMcpDialog_Click" ToolTip="{Binding McpBridgeStatus}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="9" Height="9" Margin="0,0,8,0"
+                                 Fill="{Binding IsMcpRunning, Converter={StaticResource McpDotConv}}" />
+                        <TextBlock Text="MCP 智能组价通信" Foreground="White" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- Right Main Start Content -->
+        <Grid Grid.Column="1" Margin="28,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,18">
+                <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarButtonStyle}" Padding="10,5"
+                        Click="OpenMcpDialog_Click" ToolTip="{Binding McpBridgeStatus}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" Margin="0,0,6,0"
+                                 Fill="{Binding IsMcpRunning, Converter={StaticResource McpDotConv}}" />
+                        <TextBlock Text="MCP 通信" FontWeight="SemiBold" Foreground="#1E3A5F" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="欢迎使用 CostCraft 云计价平台" FontSize="22" FontWeight="Bold" Foreground="#0F172A" />
+                    <TextBlock Text="选择业务类型快速创建工程（支持 13清单 / 24清单、一般/简易计税、多专业单位工程与 GCCP XML 互通）"
+                               FontSize="12" Foreground="#64748B" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 5 GCCP 7.0 Business-Type Cards -->
+            <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,22">
+                <Button Margin="0,0,10,0" Padding="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Click="StartNewBiddingControl_Click">
+                    <StackPanel>
+                        <Border Height="4" Background="#2563EB" />
+                        <StackPanel Margin="14,14">
+                            <TextBlock Text="新建招标项目" FontSize="15" FontWeight="Bold" Foreground="#1E3A5F" />
+                            <TextBlock Text="招标控制价 / 最高限价" FontSize="11" Foreground="#2563EB" Margin="0,4,0,6" />
+                            <TextBlock Text="编制招标工程量清单与招标控制价" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <Button Margin="0,0,10,0" Padding="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Click="StartNewBidQuotation_Click">
+                    <StackPanel>
+                        <Border Height="4" Background="#059669" />
+                        <StackPanel Margin="14,14">
+                            <TextBlock Text="新建投标项目" FontSize="15" FontWeight="Bold" Foreground="#1E3A5F" />
+                            <TextBlock Text="投标报价 / 组价分析" FontSize="11" Foreground="#059669" Margin="0,4,0,6" />
+                            <TextBlock Text="支持定额套用换算与不平衡报价调差" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <Button Margin="0,0,10,0" Padding="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Click="StartNewBudget_Click">
+                    <StackPanel>
+                        <Border Height="4" Background="#D97706" />
+                        <StackPanel Margin="14,14">
+                            <TextBlock Text="新建预算项目" FontSize="15" FontWeight="Bold" Foreground="#1E3A5F" />
+                            <TextBlock Text="施工图预算 / 成本测算" FontSize="11" Foreground="#D97706" Margin="0,4,0,6" />
+                            <TextBlock Text="按清单工程量编制人材机预算" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <Button Margin="0,0,10,0" Padding="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Click="StartNewSettlement_Click">
+                    <StackPanel>
+                        <Border Height="4" Background="#7C3AED" />
+                        <StackPanel Margin="14,14">
+                            <TextBlock Text="新建结算/审核" FontSize="15" FontWeight="Bold" Foreground="#1E3A5F" />
+                            <TextBlock Text="竣工结算 / 造价审核" FontSize="11" Foreground="#7C3AED" Margin="0,4,0,6" />
+                            <TextBlock Text="竣工结算编制与两版 XML 审核对比" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <Button Margin="0" Padding="0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" Cursor="Hand"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                        Click="StartNewUnitQuick_Click">
+                    <StackPanel>
+                        <Border Height="4" Background="#0EA5E9" />
+                        <StackPanel Margin="14,14">
+                            <TextBlock Text="新建单位工程" FontSize="15" FontWeight="Bold" Foreground="#1E3A5F" />
+                            <TextBlock Text="单专业快捷建项" FontSize="11" Foreground="#0284C7" Margin="0,4,0,6" />
+                            <TextBlock Text="快速新建土建/安装/市政单专业工程" FontSize="11" Foreground="#64748B" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- Recent Projects Header -->
+            <DockPanel Grid.Row="2" Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="打开本地文件..." Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Command="{Binding OpenProjectCommand}" />
+                    <Button Content="导入 XML 接口..." Style="{StaticResource ToolbarButtonStyle}" Command="{Binding ImportXmlProjectCommand}" />
+                </StackPanel>
+                <TextBlock Text="最近打开的工程（双击即可打开）" FontSize="14" FontWeight="Bold" Foreground="#1E3A5F" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <!-- Recent Projects DataGrid -->
+            <DataGrid x:Name="RecentProjectsGrid" Grid.Row="3" Style="{StaticResource CostDataGridStyle}" IsReadOnly="True"
+                      ItemsSource="{Binding RecentProjects}"
+                      MouseDoubleClick="RecentProjectsGrid_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="工程名称" Binding="{Binding ProjectName}" Width="240" />
+                    <DataGridTextColumn Header="编制类型" Binding="{Binding CompilationType}" Width="110" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                    <DataGridTextColumn Header="计价标准" Binding="{Binding StandardVersion}" Width="80" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                    <DataGridTextColumn Header="总造价(元)" Binding="{Binding TotalCost, Converter={StaticResource MoneyConv}}" Width="130" ElementStyle="{StaticResource RightTextCellStyle}" />
+                    <DataGridTextColumn Header="文件路径" Binding="{Binding FilePath}" Width="*" />
+                    <DataGridTextColumn Header="最后打开" Binding="{Binding LastOpenedDisplay}" Width="130" ElementStyle="{StaticResource CenterTextCellStyle}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+    </Grid>
+</Window>
